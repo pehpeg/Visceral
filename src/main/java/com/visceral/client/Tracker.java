@@ -242,7 +242,7 @@ public final class Tracker {
         if (!s.dead && (l.deathTime > 0 || l.getHealth() <= 0f) && (s.death == 0)) {
             s.dead = true;
             s.vanish = !self && !(l instanceof EntityPlayer) && VisceralConfig.enabled && !VisceralConfig.extras.mild
-                    && l.isNonBoss() && vanillaDeath(l);
+                    && l.isNonBoss() && vanillaDeath(l) && !BloodTypes.options(l).keepBody;
             float before = s.pending ? s.healthBefore : s.health;
             s.pending = false;
             if (!self) death(mc, l, s, t, Math.max(before, 1f));
@@ -707,6 +707,17 @@ public final class Tracker {
             return;
         }
         BloodTypes.Options opt = BloodTypes.options(l);
+        if (opt.keepBody) {
+            // its body is meant to stay (to be harvested): it bleeds, but stays whole and isn't removed
+            s.vanish = false;
+            if (wet(t) && Blood.on()) {
+                Blood.spray(t, cx, cy, cz, d[0], 0.6, d[1], Math.round((30 + 10 * size) * amt), 3f, 0.7f);
+                if (VisceralConfig.extras.bloodPools && !l.isInWater())
+                    Blood.groundStain(t, cx, l.posY + 0.1, cz, Math.max(1f, l.width * 1.2f), 4f, Blood.T_POOL);
+            }
+            lastDeath = name(l) + ": body kept (keepBody)" + tags(h);
+            return;
+        }
         boolean roll = (boom && opt.gibs > 0) || Blood.RAND.nextDouble() < VisceralConfig.gibs.gibChance * opt.gibs;
         // a fire you started (Fire Aspect, a flame bow) that finishes it off a few seconds later is your kill too
         boolean yours = !VisceralConfig.gibs.onlyYourKills || (h.yours != null ? h.yours : a != null || h.cause == Cause.PROJECTILE)

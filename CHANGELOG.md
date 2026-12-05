@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+- Ice and Fire's dragons keep their bodies when they die (for harvesting): they bleed, but never
+  burst, lose parts, or vanish. Any other creature can be given `"keepBody": true` in
+  `visceral-blood.json`.
+- LAN: the host's game sends the exact causes to friends who have Visceral.
+
 ## 0.3.0
 - Single player: the exact cause, killer (you or your pet), weapon, crit, sweep and arrow hit
   point come from the game's own server.

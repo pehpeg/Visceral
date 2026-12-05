@@ -99,6 +99,9 @@ A creature can also get its own options instead of just a blood type:
   "othermod:robot":   { "blood": "metal", "wounds": false, "chunks": 2 }
 }
 ```
+`"keepBody": true` is for creatures whose dead body is meant to stay so you can harvest it: they
+bleed, but never burst or lose parts, and their body is never removed. Ice and Fire's dragons have
+it already.
 `gibs` scales how likely its deaths are to burst (0 never, 1 as configured), `chunks` scales how many chunks
 fly, and `limbs`, `styles` and `wounds` switch limb loss, the death styles and wounds off for it.
 

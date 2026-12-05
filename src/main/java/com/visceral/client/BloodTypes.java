@@ -104,7 +104,7 @@ public final class BloodTypes {
 
     /**
      * Per-creature options from the json: instead of just a type name, a creature's entry can be
-     * {"blood": "red", "gibs": 0.5, "limbs": false, "styles": false, "wounds": true, "chunks": 2}.
+     * {"blood": "red", "gibs": 0.5, "limbs": false, "styles": false, "wounds": true, "chunks": 2, "keepBody": false}.
      */
     public static final class Options {
         public String blood;            // a type name, or null: worked out as usual
@@ -113,7 +113,22 @@ public final class BloodTypes {
         public boolean styles = true;   // decapitations and limb-off deaths
         public boolean wounds = true;   // blood soaks into it
         public double chunks = 1;       // multiplies the number of chunks
+        public boolean keepBody;        // its body stays when it dies (to be harvested): no bursting, no parts off
     }
+
+    /**
+     * Creatures whose dead body is meant to stay, to be harvested (Ice and Fire's dragons): they
+     * never burst or lose parts, and their body is never removed. Used when visceral-blood.json says
+     * nothing else about them.
+     */
+    private static final Options KEEP_BODY = new Options();
+    static {
+        KEEP_BODY.gibs = 0;
+        KEEP_BODY.limbs = false;
+        KEEP_BODY.styles = false;
+        KEEP_BODY.keepBody = true;
+    }
+    private static final Pattern KEEP_BODY_IDS = Pattern.compile("iceandfire:.*dragon.*");
 
     public static final Options DEFAULT_OPTIONS = new Options();
     private static final Map<String, Options> OPT_EXACT = new HashMap<>();
@@ -176,6 +191,8 @@ public final class BloodTypes {
                             if (o.has("styles")) op.styles = o.get("styles").getAsBoolean();
                             if (o.has("wounds")) op.wounds = o.get("wounds").getAsBoolean();
                             if (o.has("chunks")) op.chunks = o.get("chunks").getAsDouble();
+                            if (o.has("keepBody")) op.keepBody = o.get("keepBody").getAsBoolean();
+                            if (op.keepBody) { op.gibs = 0; op.limbs = false; op.styles = false; }
                             if (key.contains("*")) OPT_WILD.add(new Object[]{Pattern.compile(("\\Q" + key + "\\E").replace("*", "\\E.*\\Q")), op});
                             else OPT_EXACT.put(key.contains(":") ? key : "minecraft:" + key, op);
                             if (op.blood == null) continue;
@@ -289,13 +306,19 @@ public final class BloodTypes {
     }
 
     /** A creature's options from the json (the defaults if it has none). */
+    /** For the in-game test: give a creature the keep-its-body options (or take them off). */
+    static void testKeepBody(String id, boolean on) {
+        if (on) OPT_EXACT.put(id, KEEP_BODY);
+        else OPT_EXACT.remove(id);
+    }
+
     public static Options options(Entity e) {
         String id = idOf(e);
         if (id == null) return DEFAULT_OPTIONS;
         Options o = OPT_EXACT.get(id);
         if (o != null) return o;
         for (Object[] w : OPT_WILD) if (((Pattern) w[0]).matcher(id).matches()) return (Options) w[1];
-        return DEFAULT_OPTIONS;
+        return KEEP_BODY_IDS.matcher(id).matches() ? KEEP_BODY : DEFAULT_OPTIONS;
     }
 
     /**

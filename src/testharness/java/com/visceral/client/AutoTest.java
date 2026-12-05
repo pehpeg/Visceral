@@ -361,6 +361,19 @@ public final class AutoTest {
         Tracker.testStyle = -1;
         // from here the server's word comes by network, the way a friend on your LAN world gets it
         at(t, () -> Exact.viaNetwork = true);
+        // a creature whose body is meant to stay (like Ice and Fire's dragons): it bleeds, but stays whole
+        at(t, () -> { spawn("minecraft:cow"); BloodTypes.testKeepBody("minecraft:cow", true); });
+        at(t + 15, () -> health(1f));
+        at(t + 20, AutoTest::attack);
+        at(t + 24, () -> shot("59_keep_body"));
+        at(t + 36, () -> {
+            Entity e = Minecraft.getMinecraft().world.getEntityByID(mobId);
+            note("keep body: " + Tracker.lastDeath + "; body still there at deathTime 16: "
+                    + (e != null && !e.isDead) + ", gibs " + Gibs.count());
+            shot("59_keep_body_later");
+        });
+        at(t + 40, () -> { BloodTypes.testKeepBody("minecraft:cow", false); clearMob(); });
+        t += 45;
         // a sweep: two zombies side by side, a sword swing at one; the sweep kills the other (cut in half)
         at(t, () -> spawn("minecraft:zombie"));
         at(t + 2, () -> server(() -> {
