@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -53,6 +55,19 @@ jobs:
           mkdir dist
           find build/libs -name '*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' -exec cp {} dist/ \;
           ls -la dist
+
+      - name: Publish the jar to the builds branch
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          git init -q
+          git checkout -q -b builds
+          echo "Latest Visceral jar, built from ${GITHUB_SHA}" > README.md
+          git add -A
+          git -c user.name="visceral-ci" -c user.email="visceral-ci@users.noreply.github.com" commit -q -m "Jar built from ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" builds
 
       - name: Upload jar
         if: success()
