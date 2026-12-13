@@ -47,7 +47,8 @@ works in single player and on any server.
 - **Pixel blood** (on by default). Drops fly as square pixels, and blood paints the blocks' own
   16x16 pixels where it lands: splats with spines and beads, pools spreading pixel by pixel across
   the floor, trickles running down walls a pixel at a time, footprints and smears. It dries in steps
-  and goes pixel by pixel. Switch it off in the settings for the smooth, realistic stains.
+  and goes pixel by pixel. Wounds, the blood on your weapon and the blood on your screen go pixel
+  too. Switch it off in the settings for the smooth, realistic look.
 - **No death puff.** Bodies go without the game's puff of smoke, for every creature and player,
   and creatures that burn to death crumble to ash and embers.
 - **Gibs you can kick.** In water they float and wash a red slick across the surface; in lava they

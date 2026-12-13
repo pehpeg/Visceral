@@ -5,6 +5,8 @@
   (splats, pools, wall trickles, ceiling drips, footprints, smears, scorch), spreads across
   blocks, dries in steps and fades pixel by pixel. The realistic stains are still in the settings.
 - The death puff is gone for everything, players and creatures with their own death animation too.
+- Pixel wounds (and blood on your weapon): pixel blotches, one per model pixel, in four levels.
+- Pixel screen blood: chunky pixel splats, spatter and trickles running down a pixel at a time.
 
 ## 0.3.1
 - Ice and Fire's dragons keep their bodies when they die (for harvesting): they bleed, but never

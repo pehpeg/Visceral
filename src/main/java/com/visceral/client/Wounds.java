@@ -42,6 +42,9 @@ public final class Wounds {
     private static final ResourceLocation MASKS = new ResourceLocation(Visceral.MODID, "textures/fx/wounds.png");
     private static final int N = 128;
     private static int[][] masks;          // 4 levels of blood (alpha 0-255)
+    /** Pixel blood: the same four levels as hard-edged pixel blotches, PN x PN, one texel per model pixel. */
+    private static final int PN = 32;
+    private static int[][] pixelMasks;
     private static boolean loadFailed;
     private static final Map<Integer, DynamicTexture> TEX = new HashMap<>();
     private static final FloatBuffer PLANE = BufferUtils.createFloatBuffer(4);
@@ -123,7 +126,7 @@ public final class Wounds {
             GlStateManager.enableTexture2D();
             GlStateManager.bindTexture(tex.getGlTextureId());
             GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-            float k = 1.7f, o1 = (seed * 0.6180339f) % 1f, o2 = (seed * 0.4142135f) % 1f;
+            float k = PixelBlood.on() ? 16f / PN : 1.7f, o1 = (seed * 0.6180339f) % 1f, o2 = (seed * 0.4142135f) % 1f;
             GL11.glTexGeni(GL11.GL_S, GL11.GL_TEXTURE_GEN_MODE, GL11.GL_OBJECT_LINEAR);
             PLANE.clear(); PLANE.put(k).put(0.31f * k).put(0.77f * k).put(o1).flip();
             GL11.glTexGen(GL11.GL_S, GL11.GL_OBJECT_PLANE, PLANE);
@@ -153,18 +156,28 @@ public final class Wounds {
 
     /** The pattern for one blood colour and level: white (no change) where clean, the blood's colour where soaked. */
     private static DynamicTexture texture(int color, int lv) {
-        int key = (color << 3) | lv;
+        boolean pixel = PixelBlood.on();
+        int key = (color << 4) | (lv << 1) | (pixel ? 1 : 0);
         DynamicTexture t = TEX.get(key);
         if (t != null) return t;
-        if (!loadMasks()) return null;
-        t = new DynamicTexture(N, N);
+        int n;
+        int[] m;
+        if (pixel) {
+            if (pixelMasks == null) pixelMasks = pixelMasks();
+            n = PN;
+            m = pixelMasks[lv - 1];
+        } else {
+            if (!loadMasks()) return null;
+            n = N;
+            m = masks[lv - 1];
+        }
+        t = new DynamicTexture(n, n);
         int[] px = t.getTextureData();
-        int[] m = masks[lv - 1];
         // soaked blood is darker than splashed blood; and it never goes fully black on the creature
         float br = ((color >> 16) & 255) / 255f, bg = ((color >> 8) & 255) / 255f, bb = (color & 255) / 255f;
         float lift = 1.25f;
         br = Math.min(1f, br * lift); bg = Math.min(1f, bg * lift); bb = Math.min(1f, bb * lift);
-        for (int i = 0; i < N * N; i++) {
+        for (int i = 0; i < n * n; i++) {
             float a = m[i] / 255f * 0.92f;
             int r = (int) (255 * (1f - a + a * br)), g = (int) (255 * (1f - a + a * bg)), b = (int) (255 * (1f - a + a * bb));
             px[i] = 0xFF000000 | (r << 16) | (g << 8) | b;
@@ -172,6 +185,47 @@ public final class Wounds {
         t.updateDynamicTexture();
         TEX.put(key, t);
         return t;
+    }
+
+    /**
+     * The four levels as pixel blotches, worked out here (no picture): blobs of blood dropped one
+     * after another onto a grid that wraps round (the pattern repeats seamlessly over the body), each
+     * level keeping the ones before it and adding more, from a few spots to a soaking. Two strengths
+     * of pixel: soaked, and darker still where blobs overlap.
+     */
+    private static int[][] pixelMasks() {
+        java.util.Random r = new java.util.Random(0x5EED);
+        int[] cover = new int[PN * PN];
+        int[][] out = new int[4][];
+        int[] blobs = {5, 11, 19, 30};
+        int done = 0;
+        for (int lv = 0; lv < 4; lv++) {
+            for (; done < blobs[lv]; done++) {
+                int cx = r.nextInt(PN), cy = r.nextInt(PN);
+                float rad = 1.2f + r.nextFloat() * (1.5f + lv * 0.9f);
+                float p1 = r.nextFloat() * 6.28f, p2 = r.nextFloat() * 6.28f;
+                int R = (int) Math.ceil(rad * 1.3f);
+                for (int y = -R; y <= R; y++) {
+                    for (int x = -R; x <= R; x++) {
+                        double th = Math.atan2(y, x);
+                        double rr = rad * (1 + 0.22 * Math.sin(2 * th + p1) + 0.15 * Math.sin(3 * th + p2));
+                        if (Math.sqrt(x * x + y * y) > rr) continue;
+                        int k = ((cy + y + PN) % PN) * PN + (cx + x + PN) % PN;
+                        cover[k]++;
+                    }
+                }
+                // a drip or two below it
+                int drips = r.nextInt(3);
+                for (int d = 0; d < drips; d++) {
+                    int dx = cx + r.nextInt(3) - 1, len = 2 + r.nextInt(4);
+                    for (int y = 0; y < len; y++) cover[((cy + R + y) % PN) * PN + (dx + PN) % PN]++;
+                }
+            }
+            int[] m = new int[PN * PN];
+            for (int i = 0; i < m.length; i++) m[i] = cover[i] == 0 ? 0 : cover[i] == 1 ? 190 : 255;
+            out[lv] = m;
+        }
+        return out;
     }
 
     private static boolean loadMasks() {
@@ -202,6 +256,7 @@ public final class Wounds {
         for (DynamicTexture t : TEX.values()) t.deleteGlTexture();
         TEX.clear();
         masks = null;
+        pixelMasks = null;
         loadFailed = false;
     }
 }

@@ -222,7 +222,16 @@ public final class AutoTest {
             m.gameSettings.showDebugInfo = true;
         });
         at(t + 68, () -> shot("98_f3"));
-        at(t + 72, () -> finish(Minecraft.getMinecraft()));
+        // blood on the screen: hurt, and something bursting right in front of you
+        at(t + 69, () -> {
+            Minecraft.getMinecraft().gameSettings.showDebugInfo = false;
+            VisceralConfig.extras.screenBlood = true;
+            ScreenBlood.hurt(0x8A0B0B, 2.2f);
+            ScreenBlood.spray(0x8A0B0B, 1.6f);
+        });
+        at(t + 76, () -> shot("95_screen_blood"));
+        at(t + 79, () -> VisceralConfig.extras.screenBlood = false);
+        at(t + 82, () -> finish(Minecraft.getMinecraft()));
     }
 
     private static int special(int t) {
