@@ -209,12 +209,15 @@ public final class AutoTest {
             p.inventory.setInventorySlotContents(0, new net.minecraft.item.ItemStack(net.minecraft.init.Items.IRON_SWORD));
             p.connection.setPlayerLocation(0.5, baseY, 0.5, 0f, 10f);
         }));
-        at(t + 50, () -> {
-            for (int i = 0; i < 8; i++) HeldBlood.hit(0x8A0B0B);
-            Minecraft m = Minecraft.getMinecraft();
-            m.gameSettings.hideGUI = false;
+        at(t + 48, () -> {
+            HeldBlood.clear();
+            Minecraft.getMinecraft().gameSettings.hideGUI = false;
         });
-        at(t + 54, () -> {
+        at(t + 49, () -> shot("96a_hand_clean"));
+        at(t + 52, () -> {
+            for (int i = 0; i < 8; i++) HeldBlood.hit(0x8A0B0B);
+        });
+        at(t + 56, () -> {
             Minecraft m = Minecraft.getMinecraft();
             note("hand: view " + m.gameSettings.thirdPersonView + ", hideGUI " + m.gameSettings.hideGUI + ", viewer is player "
                     + (m.getRenderViewEntity() == m.player) + ", spectator " + m.player.isSpectator() + ", held " + m.player.getHeldItemMainhand()
