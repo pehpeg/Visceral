@@ -214,7 +214,10 @@ public final class AutoTest {
             Minecraft.getMinecraft().gameSettings.hideGUI = false;
         });
         at(t + 49, () -> shot("96a_hand_clean"));
-        at(t + 52, () -> {
+        at(t + 50, () -> { VisceralConfig.blood.pixelated = false; VisceralConfig.enabled = false; });
+        at(t + 51, () -> shot("96b_hand_visceral_off"));
+        at(t + 52, () -> { VisceralConfig.blood.pixelated = true; VisceralConfig.enabled = true; });
+        at(t + 53, () -> {
             for (int i = 0; i < 8; i++) HeldBlood.hit(0x8A0B0B);
         });
         at(t + 56, () -> {
