@@ -93,8 +93,9 @@ public final class NoPuff {
         Minecraft mc = Minecraft.getMinecraft();
         if (!looked) { DYING.clear(); strip(mc.effectRenderer); }
         int n = 0;
+        if (layersField == null) return -2;
         try {
-            if (layersField != null) {
+            {
                 for (ArrayDeque<Particle>[] layer : (ArrayDeque<Particle>[][]) layersField.get(mc.effectRenderer))
                     for (ArrayDeque<Particle> q : layer) for (Particle p : q) if (p instanceof ParticleExplosion) n++;
             }

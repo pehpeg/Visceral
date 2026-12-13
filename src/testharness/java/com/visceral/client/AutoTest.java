@@ -364,11 +364,17 @@ public final class AutoTest {
         // the death puff: in mild mode the corpse is left to the game, which puffs it away at 20 ticks
         // (the puff should be taken out); counted just after
         at(t, () -> { spawn("minecraft:zombie"); VisceralConfig.extras.mild = true; });
-        at(t + 15, () -> health(1f));
+        at(t + 15, () -> health(0.3f));   // a punch does 1, less after a zombie's armour
         at(t + 20, AutoTest::attack);
+        // control: a few puffs away from anything dying, which should stay
+        at(t + 39, () -> {
+            for (int k = 0; k < 4; k++)
+                Minecraft.getMinecraft().world.spawnParticle(net.minecraft.util.EnumParticleTypes.EXPLOSION_NORMAL, -3, baseY + 2, 4, 0, 0, 0);
+        });
         for (int k = 40; k <= 46; k += 2) {
             final int kk = k;
-            at(t + kk, () -> note("puff particles at " + kk + ": " + NoPuff.puffs()));
+            at(t + kk, () -> note("puff particles at " + kk + ": " + NoPuff.puffs() + " (4 of them away from it: the control), "
+                    + "zombie dead " + (Minecraft.getMinecraft().world.getEntityByID(mobId) == null)));
         }
         at(t + 42, () -> shot("58_no_puff"));
         at(t + 48, () -> { VisceralConfig.extras.mild = false; clearMob(); });
