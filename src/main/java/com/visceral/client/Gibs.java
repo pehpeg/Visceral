@@ -768,8 +768,13 @@ public final class Gibs {
                 GlStateManager.enableTexture2D();
                 GlStateManager.color(1f, 1f, 1f, 1f);
                 if (g.charred) GlStateManager.color(0.3f, 0.25f, 0.22f, 1f);
-                boolean bloody = close && !g.charred && Wounds.on() && !g.type.glows() && !g.type.none()
-                        && Wounds.begin(g.type.color, 4, System.identityHashCode(g));
+                boolean soak = close && !g.charred && Wounds.on() && !g.type.glows() && !g.type.none();
+                // pixel blood: the part drawn with blood painted into its own skin
+                if (soak && PixelBlood.on() && Wounds.bindBloodySkin(g.tex, g.type.color, 4, System.identityHashCode(g))) {
+                    soak = false;
+                    bound = null;
+                }
+                boolean bloody = soak && Wounds.begin(g.type.color, 4, System.identityHashCode(g));
                 try {
                     ModelParts.drawGroup(g.group, g.whole);
                     if (bloody) { Wounds.end(); bloody = false; }

@@ -7,6 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ITextureObject;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.ResourceLocation;
@@ -85,6 +87,7 @@ public final class Wounds {
 
     private static void onRenderPre0(RenderLivingEvent.Pre<EntityLivingBase> event) {
         if (active > 0) end();   // a creature before this one never finished (another mod skipped its Post)
+        unswap();
         if (!on()) return;
         EntityLivingBase e = event.getEntity();
         if (!BloodTypes.options(e).wounds) return;
@@ -92,7 +95,131 @@ public final class Wounds {
         if (lv <= 0) return;
         Type t = BloodTypes.of(e);
         if (t.none() || t.glows()) return;   // no blood soaking into a ghost, a golem or a blaze
+        // pixel blood: painted straight into its skin, each blood pixel one of its own pixels
+        if (PixelBlood.on() && swapSkin(e, t.color, lv)) return;
         if (begin(t.color, lv, e.getEntityId())) active = 1;
+    }
+
+    // ------------------------------------------------------------------ pixel wounds: in the skin itself
+
+    private static Map<ResourceLocation, ITextureObject> texMap;
+    private static boolean texMapLooked;
+    private static ResourceLocation swappedRl;
+    private static ITextureObject swappedOrig;
+    private static final Map<String, DynamicTexture> SKINS = new HashMap<>();
+
+    /** The game's own table of loaded textures (found by what's in it). */
+    @SuppressWarnings("unchecked")
+    private static Map<ResourceLocation, ITextureObject> texMap(ResourceLocation probe) {
+        if (texMap != null || texMapLooked) return texMap;
+        TextureManager tm = Minecraft.getMinecraft().getTextureManager();
+        for (java.lang.reflect.Field f : TextureManager.class.getDeclaredFields()) {
+            if (!Map.class.isAssignableFrom(f.getType())) continue;
+            try {
+                f.setAccessible(true);
+                Map<?, ?> m = (Map<?, ?>) f.get(tm);
+                if (m != null && m.get(probe) instanceof ITextureObject) {
+                    texMap = (Map<ResourceLocation, ITextureObject>) m;
+                    break;
+                }
+            } catch (IllegalAccessException | RuntimeException ignored) {
+            }
+        }
+        texMapLooked = texMap != null;
+        return texMap;
+    }
+
+    /**
+     * While this creature is drawn, its texture is swapped for a copy with blood painted into it
+     * (pixel by pixel, more for each level); put back when it's done. Works for any creature whose
+     * texture can be read, modded ones included; false if not (then the projected wounds are used).
+     */
+    private static boolean swapSkin(EntityLivingBase e, int color, int lv) {
+        ResourceLocation rl = ModelParts.texture(e);
+        if (rl == null) return false;
+        int[] px = ModelParts.texturePixels(rl);
+        if (px.length <= 2) return false;
+        Map<ResourceLocation, ITextureObject> m = texMap(rl);
+        if (m == null) return false;
+        ITextureObject orig = m.get(rl);
+        if (orig == null || orig instanceof DynamicTexture) return false;
+        DynamicTexture skin = skin(rl, px, color, lv, Math.abs(e.getEntityId() % 3));
+        m.put(rl, skin);
+        swappedRl = rl;
+        swappedOrig = orig;
+        return true;
+    }
+
+    private static DynamicTexture skin(ResourceLocation rl, int[] px, int color, int lv, int variant) {
+        String key = rl + "|" + color + "|" + lv + "|" + variant;
+        DynamicTexture skin = SKINS.get(key);
+        if (skin == null) {
+            if (SKINS.size() > 256) { for (DynamicTexture t : SKINS.values()) t.deleteGlTexture(); SKINS.clear(); }
+            skin = bloodied(px, color, lv, rl.hashCode() * 31 + variant);
+            SKINS.put(key, skin);
+        }
+        return skin;
+    }
+
+    /** Pixel blood: binds a bloodied copy of `tex` (for a gib); false if that texture can't be read. */
+    static boolean bindBloodySkin(ResourceLocation tex, int color, int lv, int variant) {
+        int[] px = ModelParts.texturePixels(tex);
+        if (px.length <= 2) return false;
+        GlStateManager.bindTexture(skin(tex, px, color, lv, Math.abs(variant % 3)).getGlTextureId());
+        return true;
+    }
+
+    private static void unswap() {
+        if (swappedRl == null) return;
+        if (texMap != null) texMap.put(swappedRl, swappedOrig);
+        swappedRl = null;
+        swappedOrig = null;
+    }
+
+    /**
+     * A copy of a skin with blood in it: blotches dropped on its pixel grid (the same ones each time
+     * for this skin, more of them for each level, some running down a pixel or two), soaked darker
+     * where they overlap. The skin's own shading shows through, so it still looks like that skin.
+     */
+    private static DynamicTexture bloodied(int[] px, int color, int lv, int seed) {
+        int w = px[0], h = px[1];
+        java.util.Random r = new java.util.Random(seed);
+        int[] cover = new int[w * h];
+        float scale = Math.max(1f, w / 64f);
+        int[] per = {4, 9, 16, 26};
+        int blobs = Math.round(per[lv - 1] * (w * h) / 2048f);
+        for (int b = 0; b < blobs; b++) {
+            int cx = r.nextInt(w), cy = r.nextInt(h);
+            float rad = (0.7f + r.nextFloat() * (0.9f + 0.5f * lv)) * scale;
+            int R = (int) Math.ceil(rad + 1);
+            float p1 = r.nextFloat() * 6.28f;
+            for (int y = -R; y <= R; y++) {
+                for (int x = -R; x <= R; x++) {
+                    double th = Math.atan2(y, x);
+                    if (Math.sqrt(x * x + y * y) > rad * (1 + 0.25 * Math.sin(2 * th + p1))) continue;
+                    int xx = cx + x, yy = cy + y;
+                    if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                    cover[yy * w + xx]++;
+                }
+            }
+            if (r.nextInt(3) == 0) {
+                int len = 1 + r.nextInt(Math.max(1, (int) (2 * scale) + 1));
+                for (int y = 1; y <= len && cy + R + y < h; y++) cover[(cy + (int) rad + y) * w + cx]++;
+            }
+        }
+        DynamicTexture t = new DynamicTexture(w, h);
+        int[] out = t.getTextureData();
+        float br = ((color >> 16) & 255), bg = ((color >> 8) & 255), bb = (color & 255);
+        for (int i = 0; i < w * h; i++) {
+            int o = px[2 + i];
+            int a = o >>> 24;
+            if (cover[i] == 0 || a == 0) { out[i] = o; continue; }
+            float lum = (((o >> 16) & 255) + ((o >> 8) & 255) + (o & 255)) / 765f;
+            float f = (0.72f + 0.5f * lum) * (cover[i] >= 2 ? 0.78f : 1f);
+            out[i] = (a << 24) | (Math.min(255, (int) (br * f)) << 16) | (Math.min(255, (int) (bg * f)) << 8) | Math.min(255, (int) (bb * f));
+        }
+        t.updateDynamicTexture();
+        return t;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -102,6 +229,7 @@ public final class Wounds {
 
     private static void onRenderPost0(RenderLivingEvent.Post<EntityLivingBase> event) {
         if (active > 0) end();
+        unswap();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -111,6 +239,7 @@ public final class Wounds {
 
     private static void onRenderWorld0(RenderWorldLastEvent event) {
         if (active > 0) end();
+        unswap();
     }
 
     /**
@@ -119,6 +248,14 @@ public final class Wounds {
      * multiplied over the colours below it.
      */
     static boolean begin(int color, int lv, int seed) {
+        return begin(color, lv, seed, false);
+    }
+
+    /**
+     * As begin(); `flat` lays the pattern straight along x and y (for a held item, which is flat: its
+     * blood pixels then line up with its own pixels).
+     */
+    static boolean begin(int color, int lv, int seed, boolean flat) {
         DynamicTexture tex = texture(color, lv);
         if (tex == null) return false;
         try {
@@ -128,10 +265,11 @@ public final class Wounds {
             GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
             float k = PixelBlood.on() ? 16f / PN : 1.7f, o1 = (seed * 0.6180339f) % 1f, o2 = (seed * 0.4142135f) % 1f;
             GL11.glTexGeni(GL11.GL_S, GL11.GL_TEXTURE_GEN_MODE, GL11.GL_OBJECT_LINEAR);
-            PLANE.clear(); PLANE.put(k).put(0.31f * k).put(0.77f * k).put(o1).flip();
+            boolean axis = flat && PixelBlood.on();
+            PLANE.clear(); PLANE.put(k).put(axis ? 0f : 0.31f * k).put(axis ? 0f : 0.77f * k).put(axis ? 0f : o1).flip();
             GL11.glTexGen(GL11.GL_S, GL11.GL_OBJECT_PLANE, PLANE);
             GL11.glTexGeni(GL11.GL_T, GL11.GL_TEXTURE_GEN_MODE, GL11.GL_OBJECT_LINEAR);
-            PLANE.clear(); PLANE.put(0.23f * k).put(k).put(0.53f * k).put(o2).flip();
+            PLANE.clear(); PLANE.put(axis ? 0f : 0.23f * k).put(k).put(axis ? 0f : 0.53f * k).put(axis ? 0f : o2).flip();
             GL11.glTexGen(GL11.GL_T, GL11.GL_OBJECT_PLANE, PLANE);
             // (straight to GL, not GlStateManager: its texgen switches aren't kept per slot, and the
             // End portal relies on them for slot 0)
@@ -255,6 +393,11 @@ public final class Wounds {
     public static void reload() {
         for (DynamicTexture t : TEX.values()) t.deleteGlTexture();
         TEX.clear();
+        unswap();
+        for (DynamicTexture t : SKINS.values()) t.deleteGlTexture();
+        SKINS.clear();
+        texMap = null;
+        texMapLooked = false;
         masks = null;
         pixelMasks = null;
         loadFailed = false;

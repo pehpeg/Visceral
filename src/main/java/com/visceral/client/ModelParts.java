@@ -451,6 +451,23 @@ public final class ModelParts {
      * The average colour of a creature's texture (its opaque pixels), for chunks of creatures whose
      * model can't be read into parts: they burst into bits of their own colours. -1 if unknown.
      */
+    /** The texture a creature's renderer draws it with right now, or null. */
+    static ResourceLocation texture(Entity e) {
+        lookup();
+        if (getTex == null) return null;
+        try {
+            Render<?> r = Minecraft.getMinecraft().getRenderManager().getEntityRenderObject(e);
+            return r == null ? null : (ResourceLocation) getTex.invoke(r, e);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** A texture's pixels {width, height, argb...} (read once); an empty array if it can't be read. */
+    static int[] texturePixels(ResourceLocation tex) {
+        return tex == null ? new int[0] : pixels(tex);
+    }
+
     static int averageColor(Entity e) {
         lookup();
         if (getTex == null) return -1;

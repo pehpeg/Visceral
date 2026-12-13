@@ -53,7 +53,7 @@ public final class HeldBlood {
     public static void onRenderHand(RenderHandEvent event) {
         if (drawing) { Wounds.end(); drawing = false; }
         if (level <= 0 || !on()) return;
-        Guard.run("HeldBlood.begin", () -> drawing = Wounds.begin(color, level, 31));
+        Guard.run("HeldBlood.begin", () -> drawing = Wounds.begin(color, level, 31, true));
     }
 
     /** The hand is done (the HUD comes next): the blood goes off again. */
