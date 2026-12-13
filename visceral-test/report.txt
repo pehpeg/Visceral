@@ -1,0 +1,52 @@
+01_zombie: blood=rotten parts=6 [H B o o L L ]
+01_zombie:   after death -> gibs=16 droplets=0 stains=42 drawing=8.31ms
+02_skeleton: blood=bone parts=10 [H B o o o o L L L L ]
+02_skeleton:   after death -> gibs=18 droplets=0 stains=42 drawing=1.90ms
+03_creeper: blood=creeper parts=6 [H B L L L L ]
+03_creeper:   after death -> gibs=13 droplets=0 stains=44 drawing=6.97ms
+04_spider: blood=insect parts=11 [H B o L L L L L L L L ]
+04_spider:   after death -> gibs=25 droplets=0 stains=51 drawing=5.86ms
+05_slime: blood=slime parts=1 [B ]
+05_slime:   after death -> gibs=30 droplets=0 stains=52 drawing=5.75ms
+06_pig: blood=red parts=6 [H B L L L L ]
+06_pig:   after death -> gibs=19 droplets=0 stains=52 drawing=5.28ms
+07_chicken: blood=red parts=7 [H H B L L o o ]
+07_chicken:   after death -> gibs=17 droplets=0 stains=52 drawing=5.95ms
+08_villager: blood=red parts=5 [H o B L L ]
+08_villager:   after death -> gibs=16 droplets=0 stains=55 drawing=6.75ms
+09_villager_golem: blood=metal parts=6 [H B L L L L ]
+09_villager_golem:   after death -> gibs=12 droplets=0 stains=55 drawing=7.86ms
+10_blaze: blood=embers parts=13 [o o o o o o B o o o o o H ]
+10_blaze:   after death -> gibs=28 droplets=568 stains=60 drawing=11.81ms
+11_enderman: blood=ender parts=11 [H o B o o o o L L L L ]
+11_enderman:   after death -> gibs=28 droplets=0 stains=127 drawing=5.33ms
+12_wolf: blood=red parts=8 [H o B L L L L L ]
+12_wolf:   after death -> gibs=19 droplets=0 stains=126 drawing=5.93ms
+13_sheep: blood=red parts=8 [o o L L L L H B ]
+13_sheep:   after death -> gibs=25 droplets=0 stains=127 drawing=6.63ms
+14_cow: blood=red parts=8 [o o L L L L H B ]
+14_cow:   after death -> gibs=22 droplets=0 stains=126 drawing=6.55ms
+15_magma_cube: blood=magma parts=9 [o o o o o o o o B ]
+15_magma_cube:   after death -> gibs=24 droplets=340 stains=125 drawing=6.44ms
+16_test_nested: blood=rotten parts=6 [B^ H^ L^ L^ L^ L^ ]
+16_test_nested:   after death -> gibs=34 droplets=0 stains=125 drawing=8.04ms
+17_test_custom: blood=rotten parts=NONE (chunks only)
+17_test_custom:   after death -> gibs=42 droplets=0 stains=125 drawing=9.09ms
+sunburn: minecraft:zombie (blood rotten): burnt to death, crumbled to ash [fire]
+fire aspect: minecraft:pig (blood red): burnt up [fire, not yours, exact]
+puff particles at 40: 4 (4 of them away from it: the control), zombie dead false
+puff particles at 42: 4 (4 of them away from it: the control), zombie dead true
+puff particles at 44: 4 (4 of them away from it: the control), zombie dead true
+puff particles at 46: 4 (4 of them away from it: the control), zombie dead true
+keep body: minecraft:cow (blood red): body kept (keepBody) [melee, yours, exact]; body still there at deathTime 16: true, gibs 34
+sweep: minecraft:zombie (blood rotten): cut in half [melee, sharp, sweep, yours, exact]
+axe crit: minecraft:pig (blood red): lost a limb and fell [melee, chop, crit, yours, exact]
+blunt: minecraft:villager (blood red): head popped [melee, blunt, yours, exact]
+style 3: minecraft:zombie (blood rotten): head popped [melee, blunt, yours, exact]
+style 4: minecraft:cow (blood red): cut in half [melee, blunt, yours, exact]
+headshot: minecraft:zombie (blood rotten): head popped [projectile, headshot, yours, exact]
+pet: minecraft:pig (blood red): burst [melee, yours, exact]
+rain: stains placed 3
+rain at 300: raining true, open true, roofed false, stains 8
+rain: stains left 4
+hand: view 0, hideGUI false, viewer is player true, spectator false, held 1xitem.swordIron@0, slot 0, dead false, invisible false, sleeping false
