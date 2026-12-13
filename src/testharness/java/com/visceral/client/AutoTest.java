@@ -214,7 +214,14 @@ public final class AutoTest {
             Minecraft m = Minecraft.getMinecraft();
             m.gameSettings.hideGUI = false;
         });
-        at(t + 54, () -> shot("96_bloody_weapon"));
+        at(t + 54, () -> {
+            Minecraft m = Minecraft.getMinecraft();
+            note("hand: view " + m.gameSettings.thirdPersonView + ", hideGUI " + m.gameSettings.hideGUI + ", viewer is player "
+                    + (m.getRenderViewEntity() == m.player) + ", spectator " + m.player.isSpectator() + ", held " + m.player.getHeldItemMainhand()
+                    + ", slot " + m.player.inventory.currentItem + ", dead " + m.player.isDead + ", invisible " + m.player.isInvisible()
+                    + ", sleeping " + m.player.isPlayerSleeping());
+            shot("96_bloody_weapon");
+        });
         at(t + 62, () -> Minecraft.getMinecraft().displayGuiScreen(new GuiVisceral(null)));
         at(t + 63, () -> shot("97_settings"));
         at(t + 64, () -> {
