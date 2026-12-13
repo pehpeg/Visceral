@@ -215,8 +215,8 @@ public final class AutoTest {
             m.gameSettings.hideGUI = false;
         });
         at(t + 54, () -> shot("96_bloody_weapon"));
-        at(t + 56, () -> Minecraft.getMinecraft().displayGuiScreen(new GuiVisceral(null)));
-        at(t + 60, () -> shot("97_settings"));
+        at(t + 62, () -> Minecraft.getMinecraft().displayGuiScreen(new GuiVisceral(null)));
+        at(t + 63, () -> shot("97_settings"));
         at(t + 64, () -> {
             Minecraft m = Minecraft.getMinecraft();
             m.gameSettings.showDebugInfo = true;
