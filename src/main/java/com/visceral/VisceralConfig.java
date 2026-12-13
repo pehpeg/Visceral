@@ -72,6 +72,9 @@ public class VisceralConfig {
         @Config.RangeDouble(min = 0.0, max = 5.0)
         public double amount = 1.0;
 
+        @Config.Comment("Pixel blood: drops are square pixels and blood paints the blocks' own 16x16 pixels where it lands. Off: the smooth, realistic stains.")
+        public boolean pixelated = true;
+
         @Config.Comment("Droplets that land leave stains on blocks (floors, walls, ceilings).")
         public boolean stains = true;
 

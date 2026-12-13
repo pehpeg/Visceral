@@ -291,6 +291,10 @@ public final class Blood {
 
     /** Wet blood under these feet (a floor stain still fresh), or null. */
     static Stain wetFloor(World w, double x, double y, double z) {
+        if (PixelBlood.faces() > 0) {
+            Stain into = new Stain();
+            if (PixelBlood.wet(w, x, y, z, into)) return into;
+        }
         BlockPos host = new BlockPos(Math.floor(x), Math.floor(y - 0.05), Math.floor(z));
         List<Stain> l = FLOOR.get(host.toLong());
         if (l == null) return null;
@@ -318,6 +322,7 @@ public final class Blood {
         // left and right feet sit a little apart, across the way it's walking
         double side = (left ? 1 : -1) * size * 0.28;
         x += fz * side; z -= fx * side;
+        if (PixelBlood.on()) { PixelBlood.print(w, t, color, x, top, z, fx, fz, left, paw, size, strength); return; }
         BlockPos host = new BlockPos(Math.floor(x), Math.floor(top - 0.01), Math.floor(z));
         IBlockState st = w.getBlockState(host);
         AxisAlignedBB bb = st.getCollisionBoundingBox(w, host);
@@ -339,7 +344,7 @@ public final class Blood {
     public static void mist(Type t, double x, double y, double z, float size) {
         if (!on() || t.none()) return;
         boolean wet = t.style == Style.LIQUID || t.style == Style.SLIME;
-        int n = 3 + RAND.nextInt(3);
+        int n = (3 + RAND.nextInt(3)) * (PixelBlood.on() ? 3 : 1);
         for (int k = 0; k < n && DROPS.size() < VisceralConfig.blood.maxDroplets; k++) {
             Drop d = new Drop();
             d.x = d.px = x + (RAND.nextDouble() - 0.5) * 0.15 * size;
@@ -388,6 +393,7 @@ public final class Blood {
         if (w == null) return;
         double top = ground(w, x, y, z);
         if (Double.isNaN(top)) return;
+        if (PixelBlood.on()) { PixelBlood.ground(w, t, x, top, z, size, grow, tile == T_POOL); return; }
         // one stain, laid over every block it covers (each piece cut to its own block, the picture
         // continuing from one to the next), so a pool spreads across the floor instead of stopping
         // square at the edge of the block it started on
@@ -429,6 +435,7 @@ public final class Blood {
         if (w == null) return;
         double top = ground(w, x, y, z);
         if (Double.isNaN(top)) return;
+        if (PixelBlood.on()) { PixelBlood.smear(w, t, x, top, z, dx, dz, len, wid); return; }
         BlockPos bp = new BlockPos(x, top - 0.01, z);
         IBlockState st = w.getBlockState(bp);
         AxisAlignedBB bb = st.getCollisionBoundingBox(w, bp);
@@ -508,6 +515,7 @@ public final class Blood {
             DROPS.clear();
             STAINS.clear();
             FLOOR.clear();
+            PixelBlood.clear();
             clouds = 0;
         }
         if (mc.world == null || mc.isGamePaused()) return;
@@ -550,6 +558,7 @@ public final class Blood {
                 }
             }
         }
+        PixelBlood.tick(w, px, pz, range);
         // (after the loop: a drop spawned now can't touch the stain list while it's being walked)
         if (dripping != null) {
             for (Stain s : dripping) {
@@ -662,6 +671,7 @@ public final class Blood {
         int fz = face == EnumFacing.SOUTH ? 1 : face == EnumFacing.NORTH ? -1 : 0;
         BlockPos light = new BlockPos(Math.floor(x + fx * 0.01), Math.floor(y + fy * 0.01), Math.floor(z + fz * 0.01));
         double ratio = vt / (vn + 0.15);
+        if (PixelBlood.on()) { PixelBlood.land(w, d.type, face, x, y, z, size, du, dv, ratio, d.quiet); return; }
         Stain s;
         if (size < 0.09f) {
             s = addStain(d.type, face, bb, x, y, z, size, size, 0.05f, RAND.nextInt(3) == 0 ? T_SPATTER : T_DOT, RAND.nextInt(8), light, host);
@@ -717,7 +727,7 @@ public final class Blood {
     }
 
     private static void onRenderWorld0(RenderWorldLastEvent event) {
-        if (DROPS.isEmpty() && STAINS.isEmpty()) return;
+        if (DROPS.isEmpty() && STAINS.isEmpty() && PixelBlood.faces() == 0) return;
         GlGuard.push();
         GlGuard.worldLit();
         try {
@@ -807,11 +817,29 @@ public final class Blood {
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.PARTICLE_POSITION_TEX_COLOR_LMAP);
         for (Stain s : STAINS) if (s.atlas == 0) stain(buf, s, now, cx, cy, cz, true);
         tess.draw();
+        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        PixelBlood.draw(cx, cy, cz, (x0, y0, z0, x1, y1, z1) -> visible(x0, y0, z0, x1, y1, z1, far2));
         GlStateManager.doPolygonOffset(0f, 0f);
         GlStateManager.disablePolygonOffset();
 
         // 2. droplets and puffs in the world's light, then the shine on the droplets
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        if (PixelBlood.on()) {
+            // pixel blood: every drop a flat square pixel, like the game's own particles
+            PixelBlood.bind();
+            buf.begin(GL11.GL_QUADS, DefaultVertexFormats.PARTICLE_POSITION_TEX_COLOR_LMAP);
+            for (Drop d : DROPS) if (!d.glow) pixelDrop(buf, d, pt, cx, cy, cz, mc.world);
+            tess.draw();
+            GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            buf.begin(GL11.GL_QUADS, DefaultVertexFormats.PARTICLE_POSITION_TEX_COLOR_LMAP);
+            for (Drop d : DROPS) if (d.glow) pixelDrop(buf, d, pt, cx, cy, cz, null);
+            tess.draw();
+            GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1f);
+            GlStateManager.depthMask(true);
+            GlStateManager.enableCull();
+            return;
+        }
         bind(ATLAS);
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.PARTICLE_POSITION_TEX_COLOR_LMAP);
         for (Drop d : DROPS) if (!d.glow) drop(buf, d, pt, cx, cy, cz, eye, mc.world, false);
@@ -841,13 +869,19 @@ public final class Blood {
         return FRUSTUM.isBoxInFrustum(x0 - 0.05, y0 - 0.05, z0 - 0.05, x1 + 0.05, y1 + 0.05, z1 + 0.05);
     }
 
-    static int stainCount() { return STAINS.size(); }
+    static int stainCount() { return STAINS.size() + PixelBlood.faces(); }
+
+    /** A box that's in view and near enough to draw. */
+    interface Visible {
+        boolean test(double x0, double y0, double z0, double x1, double y1, double z1);
+    }
 
     /** Every droplet and stain gone (the settings screen's "Clear all gore"). */
     static void clearAll() {
         DROPS.clear();
         STAINS.clear();
         FLOOR.clear();
+        PixelBlood.clear();
         clouds = 0;
     }
 
@@ -996,6 +1030,41 @@ public final class Blood {
         buf.pos(fx + rx - ux, fy + ry - uy, fz + rz - uz).tex(u1, v1).color(r, g, b, a).lightmap(lj, lk).endVertex();
         buf.pos(fx + rx + ux, fy + ry + uy, fz + rz + uz).tex(u1, v0).color(r, g, b, a).lightmap(lj, lk).endVertex();
         buf.pos(fx - rx + ux, fy - ry + uy, fz - rz + uz).tex(u0, v0).color(r, g, b, a).lightmap(lj, lk).endVertex();
+    }
+
+    /** A drop as one square pixel (or a few, for a big one), facing you; size snapped to the game's 1/16 pixels. */
+    private static void pixelDrop(BufferBuilder buf, Drop d, float pt, double cx, double cy, double cz, World w) {
+        float k = d.age / d.life;
+        double x = d.px + (d.x - d.px) * pt, y = d.py + (d.y - d.py) * pt, z = d.pz + (d.z - d.pz) * pt;
+        if (!visible(x - 0.2, y - 0.2, z - 0.2, x + 0.2, y + 0.2, z + 0.2, far2)) return;
+        float a = d.alpha;
+        if (d.puff) a *= (1f - k) * (1f - k);
+        else if (k > 0.75f) a *= (1f - k) / 0.25f;
+        if (a < 0.01f) return;
+        float side = d.puff ? d.size * 0.45f * (1f + 0.5f * d.grow * (1f - (1f - k) * (1f - k))) : d.size * 1.2f;
+        side = Math.max(1f, Math.round(side * 16f)) / 16f;
+        float s = side * 0.5f;
+        int light;
+        if (w == null) light = 0xF000F0;
+        else { MPOS.setPos(x, y, z); light = w.getCombinedLight(MPOS, 0); }
+        int lj = light >> 16 & 65535, lk = light & 65535;
+        int c = d.color;
+        float r = ((c >> 16) & 255) / 255f, g = ((c >> 8) & 255) / 255f, b = (c & 255) / 255f;
+        if (!d.puff && a > 0.3f) a = 1f;   // solid, like a pixel
+        float tu = PixelBlood.WHITE_U, tv = PixelBlood.WHITE_V;
+        float fx = (float) (x - cx), fy = (float) (y - cy), fz = (float) (z - cz);
+        if (d.flat) {
+            buf.pos(fx - s, fy, fz - s).tex(tu, tv).color(r, g, b, a).lightmap(lj, lk).endVertex();
+            buf.pos(fx - s, fy, fz + s).tex(tu, tv).color(r, g, b, a).lightmap(lj, lk).endVertex();
+            buf.pos(fx + s, fy, fz + s).tex(tu, tv).color(r, g, b, a).lightmap(lj, lk).endVertex();
+            buf.pos(fx + s, fy, fz - s).tex(tu, tv).color(r, g, b, a).lightmap(lj, lk).endVertex();
+            return;
+        }
+        float rx = RIGHT[0] * s, ry = RIGHT[1] * s, rz = RIGHT[2] * s, ux = UP[0] * s, uy = UP[1] * s, uz = UP[2] * s;
+        buf.pos(fx - rx - ux, fy - ry - uy, fz - rz - uz).tex(tu, tv).color(r, g, b, a).lightmap(lj, lk).endVertex();
+        buf.pos(fx + rx - ux, fy + ry - uy, fz + rz - uz).tex(tu, tv).color(r, g, b, a).lightmap(lj, lk).endVertex();
+        buf.pos(fx + rx + ux, fy + ry + uy, fz + rz + uz).tex(tu, tv).color(r, g, b, a).lightmap(lj, lk).endVertex();
+        buf.pos(fx - rx + ux, fy - ry + uy, fz - rz + uz).tex(tu, tv).color(r, g, b, a).lightmap(lj, lk).endVertex();
     }
 
     /** A colour a little lighter or darker, so a spray isn't one flat colour. */

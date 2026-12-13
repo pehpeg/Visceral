@@ -44,8 +44,12 @@ works in single player and on any server.
   through the head pops it.
 - **Rain washes blood away** from anything out in the open; under a roof it stays. Bleeding bodies
   knocked along the ground leave a smear.
-- **No vanilla puff.** Corpses go quietly instead of in a puff of smoke, and creatures that burn to
-  death crumble to ash and embers. (Modded creatures with their own death animation keep it.)
+- **Pixel blood** (on by default). Drops fly as square pixels, and blood paints the blocks' own
+  16x16 pixels where it lands: splats with spines and beads, pools spreading pixel by pixel across
+  the floor, trickles running down walls a pixel at a time, footprints and smears. It dries in steps
+  and goes pixel by pixel. Switch it off in the settings for the smooth, realistic stains.
+- **No death puff.** Bodies go without the game's puff of smoke, for every creature and player,
+  and creatures that burn to death crumble to ash and embers.
 - **Gibs you can kick.** In water they float and wash a red slick across the surface; in lava they
   char and burn up.
 - **Footprints.** Walk through blood and you leave red prints for a few steps, with a wet squelch.

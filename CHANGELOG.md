@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+- Pixel blood (default): drops are square pixels; blood paints the blocks' own 16x16 pixels
+  (splats, pools, wall trickles, ceiling drips, footprints, smears, scorch), spreads across
+  blocks, dries in steps and fades pixel by pixel. The realistic stains are still in the settings.
+- The death puff is gone for everything, players and creatures with their own death animation too.
+
 ## 0.3.1
 - Ice and Fire's dragons keep their bodies when they die (for harvesting): they bleed, but never
   burst, lose parts, or vanish. Any other creature can be given `"keepBody": true` in

@@ -34,6 +34,7 @@ public final class GuiVisceral extends GuiScreen {
             new Toggle("Gore", () -> VisceralConfig.enabled, v -> VisceralConfig.enabled = v),
             new Toggle("Blood", () -> VisceralConfig.blood.blood, v -> VisceralConfig.blood.blood = v),
             new Toggle("Stains", () -> VisceralConfig.blood.stains, v -> VisceralConfig.blood.stains = v),
+            new Toggle("Pixel blood", () -> VisceralConfig.blood.pixelated, v -> VisceralConfig.blood.pixelated = v),
             new Toggle("Death gibs", () -> VisceralConfig.gibs.deathGibs, v -> VisceralConfig.gibs.deathGibs = v),
             new Toggle("Death styles", () -> VisceralConfig.gibs.deathStyles, v -> VisceralConfig.gibs.deathStyles = v),
             new Toggle("Limb loss", () -> VisceralConfig.gibs.limbLoss, v -> VisceralConfig.gibs.limbLoss = v),

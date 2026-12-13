@@ -361,6 +361,18 @@ public final class AutoTest {
         Tracker.testStyle = -1;
         // from here the server's word comes by network, the way a friend on your LAN world gets it
         at(t, () -> Exact.viaNetwork = true);
+        // the death puff: in mild mode the corpse is left to the game, which puffs it away at 20 ticks
+        // (the puff should be taken out); counted just after
+        at(t, () -> { spawn("minecraft:zombie"); VisceralConfig.extras.mild = true; });
+        at(t + 15, () -> health(1f));
+        at(t + 20, AutoTest::attack);
+        for (int k = 40; k <= 46; k += 2) {
+            final int kk = k;
+            at(t + kk, () -> note("puff particles at " + kk + ": " + NoPuff.puffs()));
+        }
+        at(t + 42, () -> shot("58_no_puff"));
+        at(t + 48, () -> { VisceralConfig.extras.mild = false; clearMob(); });
+        t += 52;
         // a creature whose body is meant to stay (like Ice and Fire's dragons): it bleeds, but stays whole
         at(t, () -> { spawn("minecraft:cow"); BloodTypes.testKeepBody("minecraft:cow", true); });
         at(t + 15, () -> health(1f));
